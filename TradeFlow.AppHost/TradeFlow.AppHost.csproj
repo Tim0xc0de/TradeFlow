@@ -11,6 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="..\TradeFlow.ApiService\TradeFlow.ApiService.csproj" />
     <ProjectReference Include="..\TradeFlow.Web\TradeFlow.Web.csproj" />
+    <ProjectReference Include="..\TradeFlow.MarketDataService\TradeFlow.MarketDataService.csproj" />
   </ItemGroup>
 
 </Project>

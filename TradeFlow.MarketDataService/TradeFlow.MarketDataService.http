@@ -1,0 +1,6 @@
+@TradeFlow.MarketDataService_HostAddress = http://localhost:5236
+
+GET {{TradeFlow.MarketDataService_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
