@@ -4,7 +4,9 @@ var marketData = builder.AddProject<Projects.TradeFlow_MarketDataService>("marke
     .WithHttpHealthCheck("/health");
 
 var apiService = builder.AddProject<Projects.TradeFlow_ApiService>("apiservice")
-    .WithHttpHealthCheck("/health");
+    .WithHttpHealthCheck("/health")
+    .WithReference(marketData)  
+    .WaitFor(marketData);       
 
 builder.AddProject<Projects.TradeFlow_Web>("webfrontend")
     .WithExternalHttpEndpoints()

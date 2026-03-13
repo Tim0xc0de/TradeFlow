@@ -1,17 +1,20 @@
+using Microsoft.AspNetCore.Mvc;
+using System.Text.Json;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add service defaults & Aspire client integrations.
 builder.AddServiceDefaults();
-
-// Add services to the container.
 builder.Services.AddProblemDetails();
-
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+
+// HttpClient für MarketDataService — Aspire injiziert die URL automatisch
+builder.Services.AddHttpClient("marketdata", client =>
+{
+    client.BaseAddress = new Uri("http://marketdata");
+});
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
@@ -19,29 +22,33 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-string[] summaries = ["Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"];
-
-app.MapGet("/", () => "API service is running. Navigate to /weatherforecast to see sample data.");
-
-app.MapGet("/weatherforecast", () =>
+// Quote für ein Symbol
+app.MapGet("/api/quotes/{symbol}", async (string symbol, IHttpClientFactory factory) =>
 {
-    var forecast = Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
+    var client = factory.CreateClient("marketdata");
+    var response = await client.GetAsync($"/quotes/{symbol}");
+    var content = await response.Content.ReadAsStringAsync();
+    return Results.Content(content, "application/json");
+});
+
+// Mehrere Symbole
+app.MapGet("/api/quotes", async ([FromQuery] string symbols, IHttpClientFactory factory) =>
+{
+    var client = factory.CreateClient("marketdata");
+    var response = await client.GetAsync($"/quotes?symbols={symbols}");
+    var content = await response.Content.ReadAsStringAsync();
+    return Results.Content(content, "application/json");
+});
+
+// Historie
+app.MapGet("/api/quotes/{symbol}/history", async (string symbol, IHttpClientFactory factory, int days = 30) =>
+{
+    var client = factory.CreateClient("marketdata");
+    var response = await client.GetAsync($"/quotes/{symbol}/history?days={days}");
+    var content = await response.Content.ReadAsStringAsync();
+    return Results.Content(content, "application/json");
+});
 
 app.MapDefaultEndpoints();
 
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
