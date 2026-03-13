@@ -52,6 +52,38 @@ app.MapGet("/quotes/{symbol}/history", async (
     return Results.Ok(history);
 });
 
+app.MapGet("/quotes", async (
+    [FromQuery] string symbols,
+    [FromServices] IMemoryCache cache,
+    [FromServices] AlphaVantageService alphaVantage) =>
+{
+    var symbolList = symbols.Split(',')
+        .Select(s => s.Trim().ToUpper())
+        .Where(s => !string.IsNullOrEmpty(s))
+        .ToList();
+
+    var results = new List<StockQuote>();
+
+    foreach (var symbol in symbolList)
+    {
+        var key = $"quote:{symbol}";
+        if (!cache.TryGetValue(key, out StockQuote? quote))
+        {
+            quote = await alphaVantage.GetQuoteAsync(symbol);
+            if (quote is not null)
+            {
+                cache.Set(key, quote, TimeSpan.FromSeconds(60));
+                await Task.Delay(1000); // 1 Sekunde zwischen Requests
+            }
+        }
+
+        if (quote is not null)
+            results.Add(quote);
+    }
+
+    return Results.Ok(results);
+});
+
 app.Run();
 
 app.UseHttpsRedirection();
