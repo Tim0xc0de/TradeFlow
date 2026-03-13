@@ -34,6 +34,24 @@ app.MapGet("/quotes/{symbol}", async (
     return Results.Ok(quote);
 });
 
+app.MapGet("/quotes/{symbol}/history", async (
+    string symbol,
+    [FromServices] IMemoryCache cache,
+    [FromServices] AlphaVantageService alphaVantage,
+    int days = 30) =>
+{
+    var key = $"history:{symbol.ToUpper()}:{days}";
+
+    if (!cache.TryGetValue(key, out StockHistory? history))
+    {
+        history = await alphaVantage.GetHistoryAsync(symbol, days);
+        if (history is null) return Results.NotFound($"Symbol '{symbol}' nicht gefunden.");
+        cache.Set(key, history, TimeSpan.FromMinutes(15));
+    }
+
+    return Results.Ok(history);
+});
+
 app.Run();
 
 app.UseHttpsRedirection();

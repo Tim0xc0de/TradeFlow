@@ -18,3 +18,15 @@ public record AlphaVantageGlobalQuote(
     [property: JsonPropertyName("09. change")] string Change,
     [property: JsonPropertyName("10. change percent")] string ChangePercent
 );
+public record AlphaVantageTimeSeriesResponse(
+    [property: JsonPropertyName("Time Series (Daily)")]
+    Dictionary<string, AlphaVantageDailyPoint>? TimeSeries
+);
+
+public record AlphaVantageDailyPoint(
+    [property: JsonPropertyName("1. open")] string Open,
+    [property: JsonPropertyName("2. high")] string High,
+    [property: JsonPropertyName("3. low")] string Low,
+    [property: JsonPropertyName("4. close")] string Close,
+    [property: JsonPropertyName("5. volume")] string Volume
+);
